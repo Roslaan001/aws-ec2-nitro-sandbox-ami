@@ -23,7 +23,7 @@ The GitHub Actions workflow uses GitHub OIDC to assume an AWS role. It starts a 
 
 Run **Build and publish EC2 Nitro Sandbox AMI** from the Actions tab. Provide the AWS role ARN, build Region, subnet, target Regions (or `all-enabled`), architecture, memory-pool size, and public-sharing choice. The IAM role must be trusted for this repository's GitHub OIDC subject and allow access to the public SSM base-image parameter plus the required EC2 build, copy, tagging, and AMI launch-permission operations.
 
-The workflow attaches one JSON manifest per Region to a GitHub Release. Use the AMI ID from the manifest for your Region and architecture.
+The workflow attaches one JSON manifest for each successfully published Region to a GitHub Release. If a Region's EC2 endpoint is unavailable, the workflow skips it and lists it in the release notes. Use the AMI ID from the manifest for your Region and architecture.
 
 ## Launch
 
