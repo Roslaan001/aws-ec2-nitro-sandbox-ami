@@ -25,9 +25,17 @@ Run **Build and publish EC2 Nitro Sandbox AMI** from the Actions tab. Provide th
 
 The workflow attaches one JSON manifest for each successfully published Region to a GitHub Release. If a Region's EC2 endpoint is unavailable, the workflow skips it and lists it in the release notes. Use the AMI ID from the manifest for your Region and architecture.
 
-## Launch
+## Use the AMI in the EC2 console
 
-Launch the AMI on a Nitro Sandbox-capable EC2 instance type with Nitro Enclaves enabled. The AMI reserves its configured memory pool at boot. Provide an IAM instance profile if your launcher needs AWS APIs such as KMS attestation, and configure the networking and metadata protections described by AWS before starting guest code.
+1. Switch the EC2 console to a Region where this AMI has been published.
+2. Choose **Launch instance**. Under **Application and OS Images**, open **Community AMIs** and search for the AMI ID from that Region's release manifest (or search for `roslaan001-ec2-nitro-sandbox`). Public images may take a short time to appear in the catalog.
+3. Choose an enclave-capable instance type with enough RAM for the parent host, the configured memory pool, and your workload. Review the supported instance types in the AWS Nitro Sandbox guide.
+4. In **Advanced details**, set **Nitro Enclave** to **Enable**. Selecting the AMI does not turn on this instance setting.
+5. Choose your key pair, VPC/subnet, security group, storage, and (if needed) IAM instance profile, then launch.
+
+The AMI is the EC2 parent host image. It reserves its configured memory pool at boot and installs the host software. You still provide the guest image, sandbox launcher, networking, and workload orchestration. An EC2 instance launched from the console is usable as the parent; no local image build is required. Follow AWS's [Run Nitro Sandboxes with Firecracker](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/nitro-sandboxes-run-firecracker.html) guide for guest preparation and sandbox lifecycle.
+
+To launch with automation, use the regional AMI ID from the release manifest and set `EnclaveOptions.Enabled = true` in the EC2 launch template or API request. Add an IAM instance profile if your launcher needs AWS APIs such as KMS attestation.
 
 ## Validation
 
