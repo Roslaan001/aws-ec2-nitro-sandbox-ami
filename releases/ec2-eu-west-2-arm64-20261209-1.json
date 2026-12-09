@@ -1,0 +1,15 @@
+{
+  "variant": "ec2",
+  "region": "eu-west-2",
+  "architecture": "arm64",
+  "ami_version": "20261209-1",
+  "ami_id": "ami-0622eb4246e3658bf",
+  "ami_name": "Roslaan-EC2-Nitro-Sandbox-AL2023-arm64-20261209-1",
+  "source_ami_id": "ami-03db2bce31d39f105",
+  "firecracker_version": "1.18.0",
+  "sandbox_memory_pool_gib": 4,
+  "public": true,
+  "encrypted": false,
+  "built_at": "2026-12-09T19:34:29Z",
+  "published_at": "2026-12-09T20:08:58Z"
+}
