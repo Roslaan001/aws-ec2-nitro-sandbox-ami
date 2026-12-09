@@ -54,6 +54,40 @@ The AMI is the EC2 parent host image. It reserves its configured memory pool at 
 
 To launch with automation, use the regional AMI ID from the table or release manifest and set `EnclaveOptions.Enabled = true` in the EC2 launch template or API request. Add an IAM instance profile if your launcher needs AWS APIs such as KMS attestation.
 
+### With Terraform
+
+Pin your Region's AMI ID from the table above (or look it up with `data "aws_ami"` filtering `name = "Roslaan-EC2-Nitro-Sandbox-AL2023-x86_64-*"`):
+
+```hcl
+resource "aws_instance" "nitro_parent" {
+  ami                    = "ami-0997d60c66840d771" # eu-west-2 (replace for your Region)
+  instance_type          = "m8i.xlarge"            # enclave-capable x86_64 instance
+  subnet_id              = var.subnet_id
+  vpc_security_group_ids = [var.security_group_id]
+  iam_instance_profile   = var.instance_profile_name # optional, e.g. SSM or KMS attestation
+
+  enclave_options {
+    enabled = true
+  }
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+}
+```
+
+### Other IaC tools and AWS SDKs
+
+All IaC tools and AWS SDKs pass the same EC2 instance or launch template parameters:
+
+| Tool | Nitro Enclaves setting | Key notes |
+| --- | --- | --- |
+| **AWS CDK** | `Instance` with `enclaveEnabled: true` (or `CfnLaunchTemplate` `enclaveOptions: { enabled: true }`) | Pass `MachineImage.genericLinux({ '<region>': '<ami-id>' })` and an enclave-capable instance type. |
+| **Pulumi** | `aws.ec2.Instance` / `aws.ec2.LaunchTemplate` with `enclaveOptions: { enabled: true }` | Require IMDSv2 (`metadataOptions: { httpTokens: "required" }`) and attach an instance profile if needed. |
+| **CloudFormation** | `AWS::EC2::Instance` or `AWS::EC2::LaunchTemplate` with `EnclaveOptions: { Enabled: true }` | Set `ImageId` to the regional AMI ID and choose an enclave-capable `InstanceType`. |
+| **AWS SDKs** (`boto3`, JS, Go) | `run_instances` / `create_launch_template` with `EnclaveOptions={'Enabled': True}` | Use `ec2.describe_images` to resolve the AMI dynamically if not pinning the regional ID. |
+
 ## Image contents
 
 - Amazon Linux 2023 kernel 6.18 source AMI for x86_64 or arm64
