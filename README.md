@@ -124,7 +124,7 @@ Local builds require AWS credentials and a build subnet. GitHub Actions builds t
 
 ## Related
 
-- [ECS self-managed EC2 Nitro Sandbox parent AMI](https://github.com/Roslaan001/terraform-aws-ecs-ec2-nitro-sandbox-ami)
+- [ECS self-managed EC2 Nitro Sandbox parent AMI](https://github.com/Roslaan001/aws-ecs-ec2-nitro-sandbox-ami)
 - [EC2 Nitro Sandboxes Terraform module](https://github.com/Roslaan001/terraform-aws-ec2-nitro-sandboxes)
 
 ## License
