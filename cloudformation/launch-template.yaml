@@ -1,0 +1,214 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Creates an EC2 Launch Template pre-configured with the published AL2023 EC2 Nitro
+  Sandbox parent AMI (x86_64 or arm64 Graviton), Nitro Enclaves enabled, and IMDSv2 required.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Compute Configuration
+        Parameters:
+          - Architecture
+          - InstanceType
+          - RootVolumeSizeGiB
+      - Label:
+          default: Launch Template & Optional Access
+        Parameters:
+          - LaunchTemplateName
+          - KeyName
+          - IamInstanceProfileName
+
+Parameters:
+  Architecture:
+    Type: String
+    Default: amd64
+    AllowedValues:
+      - amd64
+      - arm64
+    Description: CPU architecture for the Nitro Sandbox parent AMI (amd64 = x86_64, arm64 = AWS Graviton).
+  InstanceType:
+    Type: String
+    Default: ''
+    Description: >-
+      Optional enclave-capable EC2 instance type. Leave blank to use the default
+      (m8i.xlarge for x86_64, m8g.xlarge for arm64).
+  RootVolumeSizeGiB:
+    Type: Number
+    Default: 30
+    MinValue: 10
+    Description: Root gp3 EBS volume size in GiB.
+  LaunchTemplateName:
+    Type: String
+    Default: ec2-nitro-sandbox
+    Description: Name for the EC2 Launch Template.
+  KeyName:
+    Type: String
+    Default: ''
+    Description: Optional EC2 key pair name for SSH access.
+  IamInstanceProfileName:
+    Type: String
+    Default: ''
+    Description: Optional IAM instance profile name (for example, for SSM or KMS attestation).
+
+Conditions:
+  UseDefaultInstanceType: !Equals [!Ref InstanceType, '']
+  HasKeyName: !Not [!Equals [!Ref KeyName, '']]
+  HasIamInstanceProfile: !Not [!Equals [!Ref IamInstanceProfileName, '']]
+
+Mappings:
+  DefaultInstanceTypeMap:
+    amd64:
+      InstanceType: m8i.xlarge
+    arm64:
+      InstanceType: m8g.xlarge
+  RegionAmiMap:
+    af-south-1:
+      amd64: ami-04b3e865547b820b2
+      arm64: ami-0fa2340a69fd0901b
+    ap-east-1:
+      amd64: ami-0a8a1935d1909bad3
+      arm64: ami-03ccb77d50e99de22
+    ap-east-2:
+      amd64: ami-017c96a8d17fb4f7f
+      arm64: ami-0b3a05a94ce178349
+    ap-northeast-1:
+      amd64: ami-0dda8d6b0d13643dc
+      arm64: ami-0c855c0edf6e82f03
+    ap-northeast-2:
+      amd64: ami-0fce39c85bc40bb32
+      arm64: ami-09088ded030094b20
+    ap-northeast-3:
+      amd64: ami-0dccaca7fe10978a3
+      arm64: ami-03b9fd2d9abac932a
+    ap-south-1:
+      amd64: ami-00eac0f9182f092a2
+      arm64: ami-053ba718ac7f70492
+    ap-south-2:
+      amd64: ami-030c0c62b9ab62796
+      arm64: ami-0ae6a0c32bd566848
+    ap-southeast-1:
+      amd64: ami-04e4493ed2d8385cd
+      arm64: ami-0ea48d8487f22cca4
+    ap-southeast-2:
+      amd64: ami-0c3cb1c81c6c8e809
+      arm64: ami-0265d8b36df70c946
+    ap-southeast-3:
+      amd64: ami-0e78141c598c69e53
+      arm64: ami-0ce0616f45086ad27
+    ap-southeast-4:
+      amd64: ami-05257d7e7a063c3a4
+      arm64: ami-0e15bad1dbcec7a86
+    ap-southeast-5:
+      amd64: ami-0dd8665c409ea3190
+      arm64: ami-08f95e511ee21dbe5
+    ap-southeast-6:
+      amd64: ami-062afd764f775df29
+      arm64: ami-04047801cd7234b4e
+    ap-southeast-7:
+      amd64: ami-02f6f72fefd3a547b
+      arm64: ami-0b631549b6680e943
+    ca-central-1:
+      amd64: ami-06fb20d25754dc1eb
+      arm64: ami-053dd3b12c303b376
+    ca-west-1:
+      amd64: ami-0b2ba653eef720c24
+      arm64: ami-0131102869d4433eb
+    eu-central-1:
+      amd64: ami-0c5108feefb20bca2
+      arm64: ami-054bc3bab31939926
+    eu-central-2:
+      amd64: ami-05a18083097474dce
+      arm64: ami-00e016b9808c76944
+    eu-north-1:
+      amd64: ami-07db58c793ef3ca79
+      arm64: ami-0c8a416e67047828d
+    eu-south-1:
+      amd64: ami-0422dac7c4813c8fb
+      arm64: ami-0174235e9ae282d98
+    eu-south-2:
+      amd64: ami-08ab960e691bed109
+      arm64: ami-08cbe36855c4bfd9c
+    eu-west-1:
+      amd64: ami-04b4d43d9f51641c9
+      arm64: ami-0602bf7cdafec4ef2
+    eu-west-2:
+      amd64: ami-0997d60c66840d771
+      arm64: ami-0622eb4246e3658bf
+    eu-west-3:
+      amd64: ami-0d35a83309551db39
+      arm64: ami-0e1102cd87886cc3b
+    il-central-1:
+      amd64: ami-061bc59e50c4d2bf6
+      arm64: ami-0a2d02fa848d0b791
+    me-central-1:
+      amd64: ami-0da56d8051bbe35e8
+      arm64: ami-02ee7f1a08f5acdec
+    mx-central-1:
+      amd64: ami-0bdcd6e24c226fcd1
+      arm64: ami-0d71bd3c689d9e85e
+    sa-east-1:
+      amd64: ami-0d60cbd3688024ba0
+      arm64: ami-00c0cf4520437ed21
+    us-east-1:
+      amd64: ami-0c7701b4a14d1bea7
+      arm64: ami-08486bb8a4d2375cf
+    us-east-2:
+      amd64: ami-08b7f8517fa2efa9a
+      arm64: ami-0980f4c159a449b11
+    us-west-1:
+      amd64: ami-0ab1fac0a96afdc52
+      arm64: ami-008c07734bcc108ee
+    us-west-2:
+      amd64: ami-03ca9da5814c0ede2
+      arm64: ami-0dca3440f9a8fec4d
+
+Resources:
+  NitroSandboxLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Ref LaunchTemplateName
+      VersionDescription: EC2 Nitro Sandbox parent AMI with Nitro Enclaves enabled
+      LaunchTemplateData:
+        ImageId: !FindInMap [RegionAmiMap, !Ref 'AWS::Region', !Ref Architecture]
+        InstanceType: !If
+          - UseDefaultInstanceType
+          - !FindInMap [DefaultInstanceTypeMap, !Ref Architecture, InstanceType]
+          - !Ref InstanceType
+        EnclaveOptions:
+          Enabled: true
+        MetadataOptions:
+          HttpEndpoint: enabled
+          HttpTokens: required
+        KeyName: !If [HasKeyName, !Ref KeyName, !Ref 'AWS::NoValue']
+        IamInstanceProfile: !If
+          - HasIamInstanceProfile
+          - Name: !Ref IamInstanceProfileName
+          - !Ref 'AWS::NoValue'
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs:
+              VolumeSize: !Ref RootVolumeSizeGiB
+              VolumeType: gp3
+              DeleteOnTermination: true
+
+Outputs:
+  LaunchTemplateId:
+    Description: ID of the EC2 Nitro Sandbox Launch Template
+    Value: !Ref NitroSandboxLaunchTemplate
+  LaunchTemplateName:
+    Description: Name of the EC2 Nitro Sandbox Launch Template
+    Value: !Ref LaunchTemplateName
+  AmiId:
+    Description: Published Nitro Sandbox AMI ID selected for this Region and architecture
+    Value: !FindInMap [RegionAmiMap, !Ref 'AWS::Region', !Ref Architecture]
+  InstanceType:
+    Description: EC2 instance type configured in the Launch Template
+    Value: !If
+      - UseDefaultInstanceType
+      - !FindInMap [DefaultInstanceTypeMap, !Ref Architecture, InstanceType]
+      - !Ref InstanceType
+  LaunchInstanceConsoleUrl:
+    Description: Open this URL in the EC2 Console to launch an instance from the template
+    Value: !Sub >-
+      https://${AWS::Region}.console.aws.amazon.com/ec2/home?region=${AWS::Region}#LaunchInstances:launchTemplateId=${NitroSandboxLaunchTemplate}
